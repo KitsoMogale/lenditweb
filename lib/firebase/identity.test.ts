@@ -1,0 +1,3 @@
+﻿import { describe,it,expect } from "vitest";
+import { eligibleFirebaseIdentity } from "./identity";
+describe("Firebase identity eligibility",()=>{const claims={email:"person@example.com",email_verified:true,uid:"firebase-id",auth_time:1000};it("accepts a recently authenticated verified email",()=>expect(eligibleFirebaseIdentity(claims,1200)).toBe(true));it("rejects unverified or missing identity",()=>{expect(eligibleFirebaseIdentity({...claims,email_verified:false},1200)).toBe(false);expect(eligibleFirebaseIdentity({...claims,uid:""},1200)).toBe(false)});it("rejects stale or future authentication",()=>{expect(eligibleFirebaseIdentity(claims,1301)).toBe(false);expect(eligibleFirebaseIdentity(claims,969)).toBe(false)});});

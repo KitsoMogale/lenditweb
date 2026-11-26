@@ -1,0 +1,3 @@
+﻿import { describe,it,expect } from "vitest";
+import { depositCoversValue,logisticsFeeCents } from "./eligibility";
+describe("distance pricing and deposit eligibility",()=>{it("charges R5 per kilometre, rounded to the nearest cent",()=>{expect(logisticsFeeCents(1000)).toBe(500);expect(logisticsFeeCents(12500)).toBe(6250);expect(logisticsFeeCents(1)).toBe(1)});it("rejects invalid distances",()=>{expect(()=>logisticsFeeCents(-1)).toThrow();expect(()=>logisticsFeeCents(1.5)).toThrow()});it("requires available verified deposit at least equal to item value",()=>{expect(depositCoversValue(200000,200000)).toBe(true);expect(depositCoversValue(199999,200000)).toBe(false);expect(depositCoversValue(0,0)).toBe(false);expect(depositCoversValue(NaN,200000)).toBe(false)});});

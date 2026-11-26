@@ -1,0 +1,15 @@
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE TYPE "BookingStatus" AS ENUM ('REQUESTED', 'AWAITING_PAYMENT', 'PAID_CONFIRMED', 'CANCELLED', 'PAYMENT_FAILED', 'COMPLETED');
+CREATE TABLE "Booking" ("id" UUID NOT NULL, "itemId" UUID NOT NULL, "renterId" UUID NOT NULL, "startDate" DATE NOT NULL, "endDate" DATE NOT NULL, "status" "BookingStatus" NOT NULL DEFAULT 'REQUESTED', "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL, CONSTRAINT "Booking_pkey" PRIMARY KEY ("id"), CONSTRAINT "Booking_dates_check" CHECK ("endDate" >= "startDate"));
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_itemId_fkey" FOREIGN KEY ("itemId") REFERENCES "Item"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_renterId_fkey" FOREIGN KEY ("renterId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_no_overlap" EXCLUDE USING gist ("itemId" WITH =, daterange("startDate", "endDate", '[]') WITH &&) WHERE ("status" IN ('REQUESTED', 'AWAITING_PAYMENT', 'PAID_CONFIRMED'));
+CREATE INDEX "Booking_renterId_createdAt_idx" ON "Booking"("renterId", "createdAt");
+CREATE INDEX "Booking_itemId_status_idx" ON "Booking"("itemId", "status");
+CREATE TABLE "BookingPriceSnapshot" ("id" UUID NOT NULL, "bookingId" UUID NOT NULL, "ruleId" UUID NOT NULL, "currency" TEXT NOT NULL DEFAULT 'ZAR', "replacementValueCents" INTEGER NOT NULL, "dailyRateBasisPoints" INTEGER NOT NULL, "commissionBasisPoints" INTEGER NOT NULL, "days" INTEGER NOT NULL, "dailyFeeCents" INTEGER NOT NULL, "rentalFeeCents" INTEGER NOT NULL, "platformCommissionCents" INTEGER NOT NULL, "ownerEarningsCents" INTEGER NOT NULL, "logisticsFeeCents" INTEGER NOT NULL, "renterTotalCents" INTEGER NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "BookingPriceSnapshot_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "BookingPriceSnapshot_bookingId_key" ON "BookingPriceSnapshot"("bookingId");
+ALTER TABLE "BookingPriceSnapshot" ADD CONSTRAINT "BookingPriceSnapshot_bookingId_fkey" FOREIGN KEY ("bookingId") REFERENCES "Booking"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "BookingPriceSnapshot" ADD CONSTRAINT "BookingPriceSnapshot_ruleId_fkey" FOREIGN KEY ("ruleId") REFERENCES "PricingRule"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+CREATE UNIQUE INDEX "PricingRule_one_active" ON "PricingRule" ("active") WHERE "active" = true;
+CREATE FUNCTION forbid_booking_snapshot_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Booking price snapshots cannot be changed'; END; $$;
+CREATE TRIGGER "BookingPriceSnapshot_immutable" BEFORE UPDATE ON "BookingPriceSnapshot" FOR EACH ROW EXECUTE FUNCTION forbid_booking_snapshot_update();

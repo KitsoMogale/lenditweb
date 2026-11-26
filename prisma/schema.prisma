@@ -19,10 +19,13 @@ enum ListingStatus {
 model User {
   id String @id @default(uuid()) @db.Uuid
   email String @unique
+  firebaseUid String? @unique
   name String?
   passwordHash String?
   roles UserRole[]
   items Item[]
+  bookings Booking[]
+  securityDeposits SecurityDeposit[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -64,6 +67,7 @@ model Item {
   reviewedAt DateTime?
   reviewedById String? @db.Uuid
   images ItemImage[]
+  bookings Booking[]
   status ListingStatus @default(DRAFT)
   owner User @relation(fields: [ownerId], references: [id])
   category Category @relation(fields: [categoryId], references: [id])
@@ -90,6 +94,70 @@ model PricingRule {
   logisticsFeeCents Int @default(0)
   active Boolean @default(false)
   createdAt DateTime @default(now())
+}
+enum DepositStatus {
+  PENDING
+  VERIFIED
+  RELEASED
+  REFUNDED
+}
+model SecurityDeposit {
+  id String @id @default(uuid()) @db.Uuid
+  renterId String @db.Uuid
+  amountCents Int
+  currency String @default("ZAR")
+  status DepositStatus @default(PENDING)
+  provider String
+  providerReference String @unique
+  verifiedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  renter User @relation(fields: [renterId], references: [id], onDelete: Restrict)
+  bookings Booking[]
+  @@index([renterId, status])
+}
+model Booking {
+  id String @id @default(uuid()) @db.Uuid
+  itemId String @db.Uuid
+  renterId String @db.Uuid
+  depositId String? @db.Uuid
+  startDate DateTime @db.Date
+  endDate DateTime @db.Date
+  status BookingStatus @default(REQUESTED)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  item Item @relation(fields: [itemId], references: [id])
+  renter User @relation(fields: [renterId], references: [id])
+  deposit SecurityDeposit? @relation(fields: [depositId], references: [id], onDelete: Restrict)
+  priceSnapshot BookingPriceSnapshot?
+  @@index([renterId, createdAt])
+  @@index([itemId, status])
+}
+enum BookingStatus {
+  REQUESTED
+  AWAITING_PAYMENT
+  PAID_CONFIRMED
+  CANCELLED
+  PAYMENT_FAILED
+  COMPLETED
+}
+model BookingPriceSnapshot {
+  id String @id @default(uuid()) @db.Uuid
+  bookingId String @unique @db.Uuid
+  ruleId String @db.Uuid
+  currency String @default("ZAR")
+  replacementValueCents Int
+  dailyRateBasisPoints Int
+  commissionBasisPoints Int
+  days Int
+  dailyFeeCents Int
+  rentalFeeCents Int
+  platformCommissionCents Int
+  ownerEarningsCents Int
+  logisticsFeeCents Int
+  renterTotalCents Int
+  createdAt DateTime @default(now())
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
 }
 model AuditLog {
   id String @id @default(uuid()) @db.Uuid

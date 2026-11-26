@@ -1,0 +1,6 @@
+﻿import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/authorization";
+import { prisma } from "@/lib/db";
+import { money } from "@/lib/marketplace/listings";
+import { CancelBooking } from "@/components/BookingForm";
+export default async function Rentals(){const user=await getCurrentUser();if(!user)redirect("/login");const bookings=await prisma.booking.findMany({where:{renterId:user.id},include:{item:{select:{title:true}},priceSnapshot:true},orderBy:{createdAt:"desc"}});return <main className="inner"><div className="eyebrow"><span/> YOUR ACCOUNT</div><h1>Your <em>requests.</em></h1><p>Requests are for development testing. No payment is taken and rentals are not confirmed.</p>{bookings.length?<div className="listing-list">{bookings.map(b=><article key={b.id}><h2>{b.item.title}</h2><p>{b.startDate.toISOString().slice(0,10)} to {b.endDate.toISOString().slice(0,10)} · {b.status.replaceAll("_"," ")}</p>{b.priceSnapshot&&<p>Rental: {money(b.priceSnapshot.rentalFeeCents)} · Logistics: {money(b.priceSnapshot.logisticsFeeCents)} · Total: {money(b.priceSnapshot.renterTotalCents)}</p>}{b.status==="REQUESTED"&&<CancelBooking id={b.id}/>}</article>)}</div>:<p>No booking requests yet.</p>}</main>}
