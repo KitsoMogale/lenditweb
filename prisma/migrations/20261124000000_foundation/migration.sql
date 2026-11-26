@@ -1,0 +1,18 @@
+CREATE TYPE "Role" AS ENUM ('CUSTOMER', 'STAFF', 'ADMIN');
+CREATE TYPE "ListingStatus" AS ENUM ('DRAFT', 'PENDING_REVIEW', 'APPROVED', 'REJECTED');
+CREATE TABLE "User" ("id" UUID NOT NULL, "email" TEXT NOT NULL, "name" TEXT, "passwordHash" TEXT, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL, CONSTRAINT "User_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+CREATE TABLE "UserRole" ("userId" UUID NOT NULL, "role" "Role" NOT NULL, CONSTRAINT "UserRole_pkey" PRIMARY KEY ("userId", "role"));
+ALTER TABLE "UserRole" ADD CONSTRAINT "UserRole_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE TABLE "ServiceArea" ("id" UUID NOT NULL, "name" TEXT NOT NULL, "active" BOOLEAN NOT NULL DEFAULT false, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL, CONSTRAINT "ServiceArea_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "ServiceArea_name_key" ON "ServiceArea"("name");
+CREATE TABLE "Category" ("id" UUID NOT NULL, "slug" TEXT NOT NULL, "name" TEXT NOT NULL, CONSTRAINT "Category_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "Category_slug_key" ON "Category"("slug");
+CREATE TABLE "Item" ("id" UUID NOT NULL, "ownerId" UUID NOT NULL, "categoryId" UUID NOT NULL, "serviceAreaId" UUID NOT NULL, "title" TEXT NOT NULL, "description" TEXT NOT NULL, "replacementValueCents" INTEGER NOT NULL, "status" "ListingStatus" NOT NULL DEFAULT 'DRAFT', "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL, CONSTRAINT "Item_pkey" PRIMARY KEY ("id"));
+CREATE INDEX "Item_status_categoryId_serviceAreaId_idx" ON "Item"("status", "categoryId", "serviceAreaId");
+ALTER TABLE "Item" ADD CONSTRAINT "Item_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Item" ADD CONSTRAINT "Item_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Item" ADD CONSTRAINT "Item_serviceAreaId_fkey" FOREIGN KEY ("serviceAreaId") REFERENCES "ServiceArea"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+CREATE TABLE "PricingRule" ("id" UUID NOT NULL, "dailyRateBasisPoints" INTEGER NOT NULL DEFAULT 1000, "commissionBasisPoints" INTEGER NOT NULL DEFAULT 2000, "logisticsFeeCents" INTEGER NOT NULL DEFAULT 0, "active" BOOLEAN NOT NULL DEFAULT false, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "PricingRule_pkey" PRIMARY KEY ("id"));
+CREATE TABLE "AuditLog" ("id" UUID NOT NULL, "actorId" UUID, "action" TEXT NOT NULL, "entityType" TEXT NOT NULL, "entityId" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id"));
+CREATE INDEX "AuditLog_entityType_entityId_idx" ON "AuditLog"("entityType", "entityId");

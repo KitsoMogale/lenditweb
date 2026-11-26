@@ -1,0 +1,8 @@
+﻿import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/authorization";
+import { prisma } from "@/lib/db";
+import { isSameOrigin } from "@/lib/marketplace/validation";
+import { z } from "zod";
+const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(`${v}T00:00:00.000Z`);return !Number.isNaN(d.valueOf())&&d.toISOString().slice(0,10)===v;});
+const schema=z.object({from:date,until:date}).refine(x=>x.until>=x.from);
+export async function POST(request:Request,{params}:{params:Promise<{id:string}>}){const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Sign in required."},{status:401});if(!isSameOrigin(request))return NextResponse.json({error:"Invalid origin."},{status:403});const {id}=await params;if(!z.string().uuid().safeParse(id).success)return NextResponse.json({error:"Not found."},{status:404});let data:unknown;try{data=await request.json();}catch{return NextResponse.json({error:"Invalid request."},{status:400});}const parsed=schema.safeParse(data);if(!parsed.success)return NextResponse.json({error:"Enter a valid date range."},{status:400});const count=await prisma.$transaction(async tx=>{const result=await tx.item.updateMany({where:{id,ownerId:user.id,status:{in:["PENDING_REVIEW","APPROVED"]}},data:{availableFrom:new Date(`${parsed.data.from}T00:00:00.000Z`),availableUntil:new Date(`${parsed.data.until}T00:00:00.000Z`)}});if(result.count)await tx.auditLog.create({data:{actorId:user.id,action:"AVAILABILITY_UPDATED",entityType:"Item",entityId:id}});return result.count;});return count?NextResponse.json({ok:true}):NextResponse.json({error:"Listing not found."},{status:404});}
