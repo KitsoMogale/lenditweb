@@ -1,0 +1,5 @@
+CREATE TYPE "PaystackTestStatus" AS ENUM ('INITIALIZING', 'PENDING', 'INITIALIZATION_FAILED', 'SUCCEEDED');
+CREATE TABLE "PaystackTestPayment" ("id" UUID NOT NULL, "reference" TEXT NOT NULL, "adminId" UUID NOT NULL, "amountCents" INTEGER NOT NULL, "currency" TEXT NOT NULL DEFAULT 'ZAR', "status" "PaystackTestStatus" NOT NULL DEFAULT 'INITIALIZING', "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL, "verifiedAt" TIMESTAMP(3), CONSTRAINT "PaystackTestPayment_pkey" PRIMARY KEY ("id"), CONSTRAINT "PaystackTestPayment_amount_check" CHECK ("amountCents" > 0), CONSTRAINT "PaystackTestPayment_currency_check" CHECK ("currency" = 'ZAR'));
+CREATE UNIQUE INDEX "PaystackTestPayment_reference_key" ON "PaystackTestPayment"("reference");
+CREATE INDEX "PaystackTestPayment_adminId_createdAt_idx" ON "PaystackTestPayment"("adminId", "createdAt");
+ALTER TABLE "PaystackTestPayment" ADD CONSTRAINT "PaystackTestPayment_adminId_fkey" FOREIGN KEY ("adminId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

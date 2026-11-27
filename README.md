@@ -38,3 +38,5 @@ To run the optional database-backed integration check, start the application and
 For a plain-language guide to the app, local booking tests and remaining work, see [docs/README.md](docs/README.md).
 
 For Firebase configuration and account migration details, see [docs/firebase-auth.md](docs/firebase-auth.md).
+
+For the isolated Paystack test checkout, see [docs/paystack-test.md](docs/paystack-test.md). Live payments and deposit verification are not implemented.

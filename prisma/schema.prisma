@@ -26,6 +26,7 @@ model User {
   items Item[]
   bookings Booking[]
   securityDeposits SecurityDeposit[]
+  paystackTestPayments PaystackTestPayment[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -98,6 +99,7 @@ model PricingRule {
 enum DepositStatus {
   PENDING
   VERIFIED
+  REFUND_PENDING
   RELEASED
   REFUNDED
 }
@@ -109,6 +111,8 @@ model SecurityDeposit {
   status DepositStatus @default(PENDING)
   provider String
   providerReference String @unique
+  refundReference String? @unique
+  refundStatus String?
   verifiedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -158,6 +162,25 @@ model BookingPriceSnapshot {
   renterTotalCents Int
   createdAt DateTime @default(now())
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+}
+enum PaystackTestStatus {
+  INITIALIZING
+  PENDING
+  INITIALIZATION_FAILED
+  SUCCEEDED
+}
+model PaystackTestPayment {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  adminId String @db.Uuid
+  amountCents Int
+  currency String @default("ZAR")
+  status PaystackTestStatus @default(INITIALIZING)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  verifiedAt DateTime?
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  @@index([adminId, createdAt])
 }
 model AuditLog {
   id String @id @default(uuid()) @db.Uuid

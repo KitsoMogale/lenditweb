@@ -8,7 +8,7 @@ Daily rental is 10% of verified item value; platform commission is 5% of rental 
 
 Booking and quote endpoints are deliberately closed in all environments. Earlier development booking records and historical snapshots remain in the database. The PostgreSQL `btree_gist` exclusion constraint blocks overlapping active bookings, and a trigger rejects updates to existing snapshots. These are foundations, not a complete payment or deposit workflow. Migration requires permission to install the `btree_gist` extension.
 
-Before reopening bookings, implement provider-verified deposit balances, atomic allocation and release, server-calculated route distances, quote snapshots, payment reconciliation, and the remaining safety controls. Firebase Authentication is integrated through Auth.js using server-verified Firebase ID tokens. Firebase Storage and Paystack are not connected; images remain in PostgreSQL for development.
+Before reopening bookings, implement provider-verified deposit balances, atomic allocation and release, server-calculated route distances, quote snapshots, payment reconciliation, and the remaining safety controls. Firebase Authentication is integrated through Auth.js using server-verified Firebase ID tokens. Images remain in PostgreSQL for development. A separate Paystack test checkout is available to administrators in development; it does not process real deposits or bookings.
 
 ## Testing
 
